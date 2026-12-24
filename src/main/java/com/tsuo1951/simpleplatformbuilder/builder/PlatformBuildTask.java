@@ -75,12 +75,10 @@ public final class PlatformBuildTask {
             boolean edge = x == 0 || z == 0 || x == sizeX - 1 || z == sizeZ - 1;
             // Keep the machine over the first floor. Alternate + and - on each horizontal axis.
             int ix = tile % plan.repeatX();
-            int iz = (tile / plan.repeatX()) % plan.repeatZ();
-            int iy = tile / (plan.repeatX() * plan.repeatZ());
+            int iz = tile / plan.repeatX();
             dx += newOffset(ix + 1) * sizeX;
             dz += newOffset(iz + 1) * sizeZ;
-            int dy = iy - 1;
-            Result result = target.visit(dx, dy, dz, edge);
+            Result result = target.visit(dx, -1, dz, edge);
             if (result == Result.PLACED) {
                 placed++;
                 budget--;
