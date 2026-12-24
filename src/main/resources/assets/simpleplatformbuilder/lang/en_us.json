@@ -11,8 +11,8 @@
   "gui.simpleplatformbuilder.reset_hint": "Clear progress and unlock settings. Placed blocks stay in the world.",
   "gui.simpleplatformbuilder.main_hint": "Use the arrows to select a block from an adjacent inventory.",
   "gui.simpleplatformbuilder.edge_hint": "Select a perimeter block or leave the edge disabled.",
-  "gui.simpleplatformbuilder.cost": "Plan  •  Floor %s    Edge %s",
-  "gui.simpleplatformbuilder.placed": "Placed %s",
+  "gui.simpleplatformbuilder.cost": "Floor %s   Edge %s",
+  "gui.simpleplatformbuilder.placed": "Built %s",
   "gui.simpleplatformbuilder.status.ready": "Centered one block below the builder",
   "gui.simpleplatformbuilder.status.no_material": "Put full blocks in an adjacent chest",
   "gui.simpleplatformbuilder.status.running": "Building • up to 50 blocks/tick",
@@ -23,5 +23,8 @@
   "gui.simpleplatformbuilder.status.denied": "Placement denied • check the area",
   "gui.simpleplatformbuilder.status.outside": "Outside world border",
   "gui.simpleplatformbuilder.status.paused": "Paused • progress saved",
-  "gui.simpleplatformbuilder.status.done": "Done • occupied positions skipped"
+  "gui.simpleplatformbuilder.status.done": "Done • occupied positions skipped",
+  "gui.simpleplatformbuilder.repeat": "Repeat",
+  "gui.simpleplatformbuilder.floor_tab": "Platform",
+  "gui.simpleplatformbuilder.count": "Count"
 }
