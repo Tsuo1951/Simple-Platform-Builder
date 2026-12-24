@@ -90,8 +90,7 @@ public final class PlatformBuilderBlockEntity extends BlockEntity implements Men
         if (status == Status.DONE) reset();
         if (task == null) {
             int base = worldPosition.getY() - 1;
-            int top = base + plan.repeatY() - 1;
-            if (base < server.getMinBuildHeight() || top >= server.getMaxBuildHeight()) {
+            if (base < server.getMinBuildHeight() || base >= server.getMaxBuildHeight()) {
                 status = Status.OUTSIDE;
                 return;
             }
@@ -160,7 +159,7 @@ public final class PlatformBuilderBlockEntity extends BlockEntity implements Men
     protected void saveAdditional(CompoundTag tag) {
         super.saveAdditional(tag);
         tag.putInt("SizeX", sizeX);
-        tag.putIntArray("RepeatXYZ", new int[]{plan.repeatX(), plan.repeatZ(), plan.repeatY()});
+        tag.putIntArray("RepeatXZ", new int[]{plan.repeatX(), plan.repeatZ()});
         tag.putInt("SizeZ", sizeZ);
         tag.putString("Main", String.valueOf(ForgeRegistries.ITEMS.getKey(main)));
         tag.putString("Edge", String.valueOf(ForgeRegistries.ITEMS.getKey(edge)));
@@ -181,9 +180,10 @@ public final class PlatformBuilderBlockEntity extends BlockEntity implements Men
     @Override
     public void load(CompoundTag tag) {
         super.load(tag);
-        int[] values = tag.getIntArray("RepeatXYZ");
+        boolean legacy = !tag.contains("RepeatXZ");
+        int[] values = tag.getIntArray(legacy ? "RepeatXYZ" : "RepeatXZ");
         plan = values.length >= RepeatPlan.FIELDS
-                ? new RepeatPlan(values[0], values[1], values[2])
+                ? new RepeatPlan(values[0], values[1])
                 : RepeatPlan.SINGLE;
         sizeX = tag.contains("SizeX") ? Mth.clamp(tag.getInt("SizeX"), 1, PlatformBuildTask.MAX_SIZE) : 11;
         sizeZ = tag.contains("SizeZ") ? Mth.clamp(tag.getInt("SizeZ"), 1, PlatformBuildTask.MAX_SIZE) : 11;
@@ -192,10 +192,10 @@ public final class PlatformBuilderBlockEntity extends BlockEntity implements Men
         task = null;
         status = Status.READY;
         cooldown = 0;
-        // A forward build from an older save must not resume in a different footprint.
-        // A partially completed legacy layout cannot resume at a different pitch.
-        if (values.length == 6 && ((values[0] > 1 && values[3] != 0)
-                || (values[1] > 1 && values[4] != 0) || (values[2] > 1 && values[5] != 0))) return;
+        // Preserve X/Z settings, but reset progress for old multi-layer or spaced builds.
+        if (legacy && values.length >= 3 && values[2] > 1) return;
+        if (legacy && values.length == 6 && ((values[0] > 1 && values[3] != 0)
+                || (values[1] > 1 && values[4] != 0))) return;
         if (!tag.getBoolean("CenteredBelow")) return;
         if (!tag.contains("Cursor") || main == Items.AIR) return;
         if (edge == Items.AIR && !"minecraft:air".equals(tag.getString("Edge"))) return;
