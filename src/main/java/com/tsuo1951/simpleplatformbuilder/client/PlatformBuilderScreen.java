@@ -45,7 +45,6 @@ public final class PlatformBuilderScreen extends AbstractContainerScreen<Platfor
         split = config.size();
         pair(80, 46, Action.REPEATX_MINUS, Action.REPEATX_PLUS);
         pair(80, 73, Action.REPEATZ_MINUS, Action.REPEATZ_PLUS);
-        pair(80, 100, Action.REPEATY_MINUS, Action.REPEATY_PLUS);
         page = addRenderableWidget(Button.builder(tr("repeat"), b -> {
             repeating = !repeating;
             updatePage();
@@ -116,7 +115,7 @@ public final class PlatformBuilderScreen extends AbstractContainerScreen<Platfor
         g.fill(x + 1, y + 1, x + 255, y + 219, 0xff18242f);
         g.fill(x + 1, y + 1, x + 255, y + 23, 0xff283c4a);
         if (repeating) {
-            for (int row = 46; row <= 100; row += 27) {
+            for (int row = 46; row <= 73; row += 27) {
                 g.fill(x + 106, y + row, x + 150, y + row + 20, 0xff0d171f);
             }
         } else for (int row : new int[]{29, 53, 80, 104}) {
@@ -150,9 +149,9 @@ public final class PlatformBuilderScreen extends AbstractContainerScreen<Platfor
         g.drawString(font, x + " × 1 × " + z + "   |   " + menu.copies() + "x", 10, 8, ACCENT);
         if (repeating) {
             g.drawCenteredString(font, tr("count"), 128, 31, TEXT);
-            for (int i = 0; i < 3; i++) {
+            for (int i = 0; i < 2; i++) {
                 int row = 52 + 27 * i;
-                g.drawString(font, "XZY".substring(i, i + 1), 48, row, ACCENT);
+                g.drawString(font, "XZ".substring(i, i + 1), 48, row, ACCENT);
                 g.drawCenteredString(font, Integer.toString(menu.setting(i)), 128, row, TEXT);
             }
         } else {
