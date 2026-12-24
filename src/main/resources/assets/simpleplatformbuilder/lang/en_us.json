@@ -13,7 +13,7 @@
   "gui.simpleplatformbuilder.edge_hint": "Select a perimeter block or leave the edge disabled.",
   "gui.simpleplatformbuilder.cost": "Plan  •  Floor %s    Edge %s",
   "gui.simpleplatformbuilder.placed": "Placed %s",
-  "gui.simpleplatformbuilder.status.ready": "Starts in front of the machine",
+  "gui.simpleplatformbuilder.status.ready": "Centered one block below the builder",
   "gui.simpleplatformbuilder.status.no_material": "Put full blocks in an adjacent chest",
   "gui.simpleplatformbuilder.status.running": "Building • up to 50 blocks/tick",
   "gui.simpleplatformbuilder.status.need_main": "Waiting for floor blocks",
