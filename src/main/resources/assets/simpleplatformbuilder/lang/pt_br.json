@@ -11,8 +11,8 @@
   "gui.simpleplatformbuilder.reset_hint": "Zera o progresso e libera a edição. Mantém os blocos já colocados.",
   "gui.simpleplatformbuilder.main_hint": "Use as setas para escolher um bloco do baú vizinho.",
   "gui.simpleplatformbuilder.edge_hint": "Escolha outro bloco para o contorno ou deixe a borda desligada.",
-  "gui.simpleplatformbuilder.cost": "Plano  •  Piso %s    Borda %s",
-  "gui.simpleplatformbuilder.placed": "Colocados %s",
+  "gui.simpleplatformbuilder.cost": "Piso %s   Borda %s",
+  "gui.simpleplatformbuilder.placed": "Feitos %s",
   "gui.simpleplatformbuilder.status.ready": "Centro sob a máquina (Y-1)",
   "gui.simpleplatformbuilder.status.no_material": "Coloque blocos inteiros no baú vizinho",
   "gui.simpleplatformbuilder.status.running": "Construindo • até 50 blocos/tick",
@@ -23,5 +23,8 @@
   "gui.simpleplatformbuilder.status.denied": "Colocação recusada • verifique a área",
   "gui.simpleplatformbuilder.status.outside": "Fora do limite do mundo",
   "gui.simpleplatformbuilder.status.paused": "Pausado • progresso salvo",
-  "gui.simpleplatformbuilder.status.done": "Concluído • espaços ocupados ignorados"
+  "gui.simpleplatformbuilder.status.done": "Concluído • espaços ocupados ignorados",
+  "gui.simpleplatformbuilder.repeat": "Repetir",
+  "gui.simpleplatformbuilder.floor_tab": "Plataforma",
+  "gui.simpleplatformbuilder.count": "Quantidade"
 }
