@@ -1,5 +1,6 @@
 package com.tsuo1951.simpleplatformbuilder.menu;
 
+import com.tsuo1951.simpleplatformbuilder.builder.RepeatPlan;
 import com.tsuo1951.simpleplatformbuilder.blockentity.PlatformBuilderBlockEntity;
 import com.tsuo1951.simpleplatformbuilder.blockentity.PlatformBuilderBlockEntity.Status;
 import com.tsuo1951.simpleplatformbuilder.registry.ModMenus;
@@ -16,13 +17,19 @@ public final class PlatformBuilderMenu extends AbstractContainerMenu {
         X_MINUS_10, X_MINUS, X_PLUS, X_PLUS_10,
         Z_MINUS_10, Z_MINUS, Z_PLUS, Z_PLUS_10,
         MAIN_PREV, MAIN_NEXT, EDGE_PREV, EDGE_NEXT,
-        START, PAUSE, RESET
+        START, PAUSE, RESET,
+        REPEATX_MINUS,
+        REPEATX_PLUS,
+        REPEATZ_MINUS,
+        REPEATZ_PLUS,
+        REPEATY_MINUS,
+        REPEATY_PLUS
     }
 
     private static final Action[] ACTIONS = Action.values();
     private static final Status[] STATUSES = Status.values();
     private static final int X = 0, Z = 1, STATUS = 2, MAIN = 3, EDGE = 5, CURSOR = 7, PLACED = 9;
-    private final SimpleContainerData data = new SimpleContainerData(11);
+    private final SimpleContainerData data = new SimpleContainerData(11 + RepeatPlan.FIELDS);
     private final PlatformBuilderBlockEntity machine;
 
     public PlatformBuilderMenu(int id, Inventory inventory) {
@@ -34,6 +41,7 @@ public final class PlatformBuilderMenu extends AbstractContainerMenu {
         this.machine = machine;
         data.set(X, 11);
         data.set(Z, 11);
+        for (int i = 0; i < RepeatPlan.FIELDS; i++) data.set(11 + i, RepeatPlan.SINGLE.value(i));
         sync();
         addDataSlots(data);
     }
@@ -50,6 +58,7 @@ public final class PlatformBuilderMenu extends AbstractContainerMenu {
 
     private void sync() {
         if (machine == null) return;
+        for (int i = 0; i < RepeatPlan.FIELDS; i++) data.set(11 + i, machine.plan().value(i));
         data.set(X, machine.sizeX());
         data.set(Z, machine.sizeZ());
         data.set(STATUS, machine.status().ordinal());
@@ -59,6 +68,9 @@ public final class PlatformBuilderMenu extends AbstractContainerMenu {
         putInt(PLACED, machine.placed());
     }
 
+    public int setting(int field) { return data.get(11 + field); }
+    public int copies() { return setting(0) * setting(1) * setting(2); }
+    public int total() { return sizeX() * sizeZ() * copies(); }
     public int sizeX() { return data.get(X); }
     public int sizeZ() { return data.get(Z); }
     public Status status() { return STATUSES[data.get(STATUS)]; }
@@ -100,6 +112,12 @@ public final class PlatformBuilderMenu extends AbstractContainerMenu {
             case START -> machine.start();
             case PAUSE -> machine.pause();
             case RESET -> machine.reset();
+            case REPEATX_MINUS -> machine.adjustRepeat(0, -1);
+            case REPEATX_PLUS -> machine.adjustRepeat(0, 1);
+            case REPEATZ_MINUS -> machine.adjustRepeat(1, -1);
+            case REPEATZ_PLUS -> machine.adjustRepeat(1, 1);
+            case REPEATY_MINUS -> machine.adjustRepeat(2, -1);
+            case REPEATY_PLUS -> machine.adjustRepeat(2, 1);
         }
         broadcastChanges();
         return true;
