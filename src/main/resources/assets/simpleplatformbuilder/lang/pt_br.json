@@ -13,7 +13,7 @@
   "gui.simpleplatformbuilder.edge_hint": "Escolha outro bloco para o contorno ou deixe a borda desligada.",
   "gui.simpleplatformbuilder.cost": "Plano  •  Piso %s    Borda %s",
   "gui.simpleplatformbuilder.placed": "Colocados %s",
-  "gui.simpleplatformbuilder.status.ready": "Início na frente da máquina",
+  "gui.simpleplatformbuilder.status.ready": "Centro sob a máquina (Y-1)",
   "gui.simpleplatformbuilder.status.no_material": "Coloque blocos inteiros no baú vizinho",
   "gui.simpleplatformbuilder.status.running": "Construindo • até 50 blocos/tick",
   "gui.simpleplatformbuilder.status.need_main": "Aguardando blocos do piso",
