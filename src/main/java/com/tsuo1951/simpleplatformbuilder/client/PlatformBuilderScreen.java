@@ -20,7 +20,9 @@ import net.minecraft.world.item.Items;
 public final class PlatformBuilderScreen extends AbstractContainerScreen<PlatformBuilderMenu> {
     private static final int TEXT = 0xfff1f5f8, MUTED = 0xffb3c5d3, ACCENT = 0xff66e4bd;
     private final List<Button> config = new ArrayList<>();
-    private Button run, reset;
+    private Button run, reset, page;
+    private boolean repeating;
+    private int split;
 
     public PlatformBuilderScreen(PlatformBuilderMenu menu, Inventory inventory, Component title) {
         super(menu, inventory, title);
@@ -40,12 +42,31 @@ public final class PlatformBuilderScreen extends AbstractContainerScreen<Platfor
         dimension(53, Action.Z_MINUS_10, Action.Z_MINUS, Action.Z_PLUS, Action.Z_PLUS_10);
         selector(80, Action.MAIN_PREV, Action.MAIN_NEXT);
         selector(104, Action.EDGE_PREV, Action.EDGE_NEXT);
+        split = config.size();
+        pair(80, 46, Action.REPEATX_MINUS, Action.REPEATX_PLUS);
+        pair(80, 73, Action.REPEATZ_MINUS, Action.REPEATZ_PLUS);
+        pair(80, 100, Action.REPEATY_MINUS, Action.REPEATY_PLUS);
+        page = addRenderableWidget(Button.builder(tr("repeat"), b -> {
+            repeating = !repeating;
+            updatePage();
+        }).bounds(leftPos + 166, topPos + 2, 82, 19).build());
+        updatePage();
         run = addRenderableWidget(Button.builder(tr("start"),
                 b -> send(menu.status().active() ? Action.PAUSE : Action.START))
                 .bounds(leftPos + 10, topPos + 190, 144, 20).build());
         reset = addRenderableWidget(Button.builder(tr("reset"), b -> send(Action.RESET))
                 .bounds(leftPos + 158, topPos + 190, 88, 20)
                 .tooltip(Tooltip.create(tr("reset_hint"))).build());
+    }
+
+    private void updatePage() {
+        page.setMessage(tr(repeating ? "floor_tab" : "repeat"));
+        for (int i = 0; i < config.size(); i++) config.get(i).visible = (i >= split) == repeating;
+    }
+
+    private void pair(int x, int y, Action minus, Action plus) {
+        button(x, y, 24, "-", minus);
+        button(x + 72, y, 24, "+", plus);
     }
 
     private void send(Action action) {
@@ -81,7 +102,7 @@ public final class PlatformBuilderScreen extends AbstractContainerScreen<Platfor
         renderBackground(g);
         super.render(g, mouseX, mouseY, partialTick);
         int x = mouseX - leftPos, y = mouseY - topPos;
-        if (x >= 75 && x < 224 && ((y >= 80 && y < 100) || (y >= 104 && y < 124))) {
+        if (!repeating && x >= 75 && x < 224 && ((y >= 80 && y < 100) || (y >= 104 && y < 124))) {
             Item item = y < 100 ? menu.main() : menu.edge();
             if (item != Items.AIR) g.renderTooltip(font, new ItemStack(item), mouseX, mouseY);
             else g.renderTooltip(font, tr(y < 100 ? "main_hint" : "edge_hint"), mouseX, mouseY);
@@ -94,18 +115,22 @@ public final class PlatformBuilderScreen extends AbstractContainerScreen<Platfor
         g.fill(x, y, x + imageWidth, y + imageHeight, 0xff78909f);
         g.fill(x + 1, y + 1, x + 255, y + 219, 0xff18242f);
         g.fill(x + 1, y + 1, x + 255, y + 23, 0xff283c4a);
-        for (int row : new int[]{29, 53, 80, 104}) {
+        if (repeating) {
+            for (int row = 46; row <= 100; row += 27) {
+                g.fill(x + 106, y + row, x + 150, y + row + 20, 0xff0d171f);
+            }
+        } else for (int row : new int[]{29, 53, 80, 104}) {
             int inset = row < 80 ? 116 : 75;
             g.fill(x + inset, y + row, x + (row < 80 ? 183 : 224), y + row + 20, 0xff0d171f);
         }
-        int total = menu.sizeX() * menu.sizeZ();
+        int total = menu.total();
         int width = progressWidth(menu.cursor(), total);
         g.fill(x + 10, y + 159, x + 246, y + 164, 0xff0d171f);
         g.fill(x + 10, y + 159, x + 10 + width, y + 164, ACCENT);
     }
 
     private static int progressWidth(int cursor, int total) {
-        return Math.min(236, 236 * cursor / Math.max(1, total));
+        return (int) Math.min(236L, 236L * cursor / Math.max(1, total));
     }
 
     private void material(GuiGraphics g, int y, Item item, String fallback) {
@@ -120,19 +145,26 @@ public final class PlatformBuilderScreen extends AbstractContainerScreen<Platfor
 
     @Override
     protected void renderLabels(GuiGraphics g, int mouseX, int mouseY) {
-        int x = menu.sizeX(), z = menu.sizeZ(), total = x * z;
-        int edges = menu.edge() == Items.AIR ? 0 : PlatformBuildTask.edgeCount(x, z);
-        g.drawString(font, title, 10, 8, TEXT);
-        String dims = x + " × 1 × " + z;
-        g.drawString(font, dims, 246 - font.width(dims), 8, ACCENT);
-        g.drawString(font, "X", 12, 35, MUTED);
-        g.drawString(font, "Z", 12, 59, MUTED);
-        g.drawCenteredString(font, Integer.toString(x), 149, 35, TEXT);
-        g.drawCenteredString(font, Integer.toString(z), 149, 59, TEXT);
-        g.drawString(font, tr("main"), 12, 86, MUTED);
-        g.drawString(font, tr("edge"), 12, 110, MUTED);
-        material(g, 80, menu.main(), "auto");
-        material(g, 104, menu.edge(), "off");
+        int x = menu.sizeX(), z = menu.sizeZ(), total = menu.total();
+        int edges = menu.edge() == Items.AIR ? 0 : PlatformBuildTask.edgeCount(x, z) * menu.copies();
+        g.drawString(font, x + " × 1 × " + z + "   |   " + menu.copies() + "x", 10, 8, ACCENT);
+        if (repeating) {
+            g.drawCenteredString(font, tr("count"), 128, 31, TEXT);
+            for (int i = 0; i < 3; i++) {
+                int row = 52 + 27 * i;
+                g.drawString(font, "XZY".substring(i, i + 1), 48, row, ACCENT);
+                g.drawCenteredString(font, Integer.toString(menu.setting(i)), 128, row, TEXT);
+            }
+        } else {
+            g.drawString(font, "X", 12, 35, MUTED);
+            g.drawString(font, "Z", 12, 59, MUTED);
+            g.drawCenteredString(font, Integer.toString(x), 149, 35, TEXT);
+            g.drawCenteredString(font, Integer.toString(z), 149, 59, TEXT);
+            g.drawString(font, tr("main"), 12, 86, MUTED);
+            g.drawString(font, tr("edge"), 12, 110, MUTED);
+            material(g, 80, menu.main(), "auto");
+            material(g, 104, menu.edge(), "off");
+        }
         g.drawString(font, tr("cost", total - edges, edges), 10, 132, MUTED);
         g.drawString(font, tr("placed", menu.placed()), 10, 146, TEXT);
         String progress = menu.cursor() + " / " + total;
