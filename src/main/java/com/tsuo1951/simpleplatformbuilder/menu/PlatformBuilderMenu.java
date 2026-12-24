@@ -21,9 +21,7 @@ public final class PlatformBuilderMenu extends AbstractContainerMenu {
         REPEATX_MINUS,
         REPEATX_PLUS,
         REPEATZ_MINUS,
-        REPEATZ_PLUS,
-        REPEATY_MINUS,
-        REPEATY_PLUS
+        REPEATZ_PLUS
     }
 
     private static final Action[] ACTIONS = Action.values();
@@ -69,7 +67,7 @@ public final class PlatformBuilderMenu extends AbstractContainerMenu {
     }
 
     public int setting(int field) { return data.get(11 + field); }
-    public int copies() { return setting(0) * setting(1) * setting(2); }
+    public int copies() { return setting(0) * setting(1); }
     public int total() { return sizeX() * sizeZ() * copies(); }
     public int sizeX() { return data.get(X); }
     public int sizeZ() { return data.get(Z); }
@@ -116,8 +114,6 @@ public final class PlatformBuilderMenu extends AbstractContainerMenu {
             case REPEATX_PLUS -> machine.adjustRepeat(0, 1);
             case REPEATZ_MINUS -> machine.adjustRepeat(1, -1);
             case REPEATZ_PLUS -> machine.adjustRepeat(1, 1);
-            case REPEATY_MINUS -> machine.adjustRepeat(2, -1);
-            case REPEATY_PLUS -> machine.adjustRepeat(2, 1);
         }
         broadcastChanges();
         return true;
