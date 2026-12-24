@@ -1,0 +1,112 @@
+package com.tsuo1951.simpleplatformbuilder.menu;
+
+import com.tsuo1951.simpleplatformbuilder.blockentity.PlatformBuilderBlockEntity;
+import com.tsuo1951.simpleplatformbuilder.blockentity.PlatformBuilderBlockEntity.Status;
+import com.tsuo1951.simpleplatformbuilder.registry.ModMenus;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.SimpleContainerData;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.phys.Vec3;
+
+public final class PlatformBuilderMenu extends AbstractContainerMenu {
+    public enum Action {
+        X_MINUS_10, X_MINUS, X_PLUS, X_PLUS_10,
+        Z_MINUS_10, Z_MINUS, Z_PLUS, Z_PLUS_10,
+        MAIN_PREV, MAIN_NEXT, EDGE_PREV, EDGE_NEXT,
+        START, PAUSE, RESET
+    }
+
+    private static final Action[] ACTIONS = Action.values();
+    private static final Status[] STATUSES = Status.values();
+    private static final int X = 0, Z = 1, STATUS = 2, MAIN = 3, EDGE = 5, CURSOR = 7, PLACED = 9;
+    private final SimpleContainerData data = new SimpleContainerData(11);
+    private final PlatformBuilderBlockEntity machine;
+
+    public PlatformBuilderMenu(int id, Inventory inventory) {
+        this(id, inventory, null);
+    }
+
+    public PlatformBuilderMenu(int id, Inventory inventory, PlatformBuilderBlockEntity machine) {
+        super(ModMenus.PLATFORM_BUILDER.get(), id);
+        this.machine = machine;
+        data.set(X, 11);
+        data.set(Z, 11);
+        sync();
+        addDataSlots(data);
+    }
+
+    // Vanilla container properties travel as signed shorts. 256 * 256 requires 17 bits.
+    private void putInt(int index, int value) {
+        data.set(index, value & 0xffff);
+        data.set(index + 1, value >>> 16);
+    }
+
+    private int getInt(int index) {
+        return data.get(index) & 0xffff | data.get(index + 1) << 16;
+    }
+
+    private void sync() {
+        if (machine == null) return;
+        data.set(X, machine.sizeX());
+        data.set(Z, machine.sizeZ());
+        data.set(STATUS, machine.status().ordinal());
+        putInt(MAIN, Item.getId(machine.main()));
+        putInt(EDGE, Item.getId(machine.edge()));
+        putInt(CURSOR, machine.cursor());
+        putInt(PLACED, machine.placed());
+    }
+
+    public int sizeX() { return data.get(X); }
+    public int sizeZ() { return data.get(Z); }
+    public Status status() { return STATUSES[data.get(STATUS)]; }
+    public Item main() { return Item.byId(getInt(MAIN)); }
+    public Item edge() { return Item.byId(getInt(EDGE)); }
+    public int cursor() { return getInt(CURSOR); }
+    public int placed() { return getInt(PLACED); }
+
+    @Override
+    public void broadcastChanges() {
+        sync();
+        super.broadcastChanges();
+    }
+
+    @Override
+    public boolean stillValid(Player player) {
+        return machine == null || (!machine.isRemoved() && player.level() == machine.getLevel()
+                && player.distanceToSqr(Vec3.atCenterOf(machine.getBlockPos())) <= 64
+                && player.level().getBlockEntity(machine.getBlockPos()) == machine);
+    }
+
+    @Override
+    public boolean clickMenuButton(Player player, int id) {
+        if (machine == null || !stillValid(player) || player.isSpectator() || !player.mayBuild()
+                || id < 0 || id >= ACTIONS.length) return false;
+        switch (ACTIONS[id]) {
+            case X_MINUS_10 -> machine.resize(-10, 0);
+            case X_MINUS -> machine.resize(-1, 0);
+            case X_PLUS -> machine.resize(1, 0);
+            case X_PLUS_10 -> machine.resize(10, 0);
+            case Z_MINUS_10 -> machine.resize(0, -10);
+            case Z_MINUS -> machine.resize(0, -1);
+            case Z_PLUS -> machine.resize(0, 1);
+            case Z_PLUS_10 -> machine.resize(0, 10);
+            case MAIN_PREV -> machine.cycle(false, -1);
+            case MAIN_NEXT -> machine.cycle(false, 1);
+            case EDGE_PREV -> machine.cycle(true, -1);
+            case EDGE_NEXT -> machine.cycle(true, 1);
+            case START -> machine.start();
+            case PAUSE -> machine.pause();
+            case RESET -> machine.reset();
+        }
+        broadcastChanges();
+        return true;
+    }
+
+    @Override
+    public ItemStack quickMoveStack(Player player, int index) {
+        return ItemStack.EMPTY;
+    }
+}
