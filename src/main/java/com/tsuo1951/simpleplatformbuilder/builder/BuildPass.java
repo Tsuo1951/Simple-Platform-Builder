@@ -29,8 +29,8 @@ public final class BuildPass implements PlatformBuildTask.Target {
     }
 
     @Override
-    public Result visit(int dx, int dz, boolean perimeter) {
-        BlockPos pos = origin.offset(dx, -1, dz);
+    public Result visit(int dx, int dy, int dz, boolean perimeter) {
+        BlockPos pos = origin.offset(dx, dy, dz);
 
         if (!level.getWorldBorder().isWithinBounds(pos)
                 || level.isOutsideBuildHeight(pos)) {
