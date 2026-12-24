@@ -2,7 +2,6 @@ package com.tsuo1951.simpleplatformbuilder.builder;
 
 import com.tsuo1951.simpleplatformbuilder.builder.PlatformBuildTask.Result;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
@@ -18,7 +17,7 @@ public final class BuildPass implements PlatformBuildTask.Target {
     private final BlockPos origin;
     private final AdjacentMaterials.Source main, edge;
 
-    public BuildPass(ServerLevel level, BlockPos origin, Item floor, Item border, Direction facing) {
+    public BuildPass(ServerLevel level, BlockPos origin, Item floor, Item border) {
         this.level = level;
         this.origin = origin;
 
@@ -31,7 +30,7 @@ public final class BuildPass implements PlatformBuildTask.Target {
 
     @Override
     public Result visit(int dx, int dz, boolean perimeter) {
-        BlockPos pos = origin.offset(dx, 0, dz);
+        BlockPos pos = origin.offset(dx, -1, dz);
 
         if (!level.getWorldBorder().isWithinBounds(pos)
                 || level.isOutsideBuildHeight(pos)) {
