@@ -1,6 +1,5 @@
 package com.tsuo1951.simpleplatformbuilder.blockentity;
 
-import com.tsuo1951.simpleplatformbuilder.block.PlatformBuilderBlock;
 import com.tsuo1951.simpleplatformbuilder.builder.AdjacentMaterials;
 import com.tsuo1951.simpleplatformbuilder.builder.BuildPass;
 import com.tsuo1951.simpleplatformbuilder.builder.PlatformBuildTask;
@@ -8,7 +7,6 @@ import com.tsuo1951.simpleplatformbuilder.menu.PlatformBuilderMenu;
 import com.tsuo1951.simpleplatformbuilder.registry.ModBlockEntities;
 import java.util.List;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
@@ -35,7 +33,6 @@ public final class PlatformBuilderBlockEntity extends BlockEntity implements Men
     private int sizeX = 11, sizeZ = 11;
     private Item main = Items.AIR, edge = Items.AIR;
     private PlatformBuildTask task;
-    private Direction facing;
     private Status status = Status.READY;
     private int cooldown;
 
@@ -89,8 +86,7 @@ public final class PlatformBuilderBlockEntity extends BlockEntity implements Men
                 }
                 main = choices.get(0);
             }
-            facing = getBlockState().getValue(PlatformBuilderBlock.FACING);
-            task = new PlatformBuildTask(sizeX, sizeZ, facing.getStepX(), facing.getStepZ(), 0, 0);
+            task = new PlatformBuildTask(sizeX, sizeZ, 0, 0);
         }
         cooldown = 0;
         status = Status.RUNNING;
@@ -118,7 +114,7 @@ public final class PlatformBuilderBlockEntity extends BlockEntity implements Men
         }
         int before = task.cursor();
         Status old = status;
-        status = switch (task.tick(new BuildPass(server, worldPosition, main, edge, facing))) {
+        status = switch (task.tick(new BuildPass(server, worldPosition, main, edge))) {
             case RUNNING -> Status.RUNNING;
             case NEED_MAIN -> Status.NEED_MAIN;
             case NEED_EDGE -> Status.NEED_EDGE;
@@ -151,7 +147,7 @@ public final class PlatformBuilderBlockEntity extends BlockEntity implements Men
         tag.putString("Main", String.valueOf(ForgeRegistries.ITEMS.getKey(main)));
         tag.putString("Edge", String.valueOf(ForgeRegistries.ITEMS.getKey(edge)));
         if (task != null) {
-            tag.putString("Facing", facing.getName());
+            tag.putBoolean("CenteredBelow", true);
             tag.putInt("Cursor", task.cursor());
             tag.putInt("Placed", task.placed());
             tag.putBoolean("Active", status.active());
@@ -174,13 +170,12 @@ public final class PlatformBuilderBlockEntity extends BlockEntity implements Men
         task = null;
         status = Status.READY;
         cooldown = 0;
+        // A forward build from an older save must not resume in a different footprint.
+        if (!tag.getBoolean("CenteredBelow")) return;
         if (!tag.contains("Cursor") || main == Items.AIR) return;
         if (edge == Items.AIR && !"minecraft:air".equals(tag.getString("Edge"))) return;
-        facing = Direction.byName(tag.getString("Facing"));
-        if (facing == null || !facing.getAxis().isHorizontal()) return;
         int cursor = Mth.clamp(tag.getInt("Cursor"), 0, sizeX * sizeZ);
-        task = new PlatformBuildTask(sizeX, sizeZ, facing.getStepX(), facing.getStepZ(),
-                cursor, Mth.clamp(tag.getInt("Placed"), 0, cursor));
+        task = new PlatformBuildTask(sizeX, sizeZ, cursor, Mth.clamp(tag.getInt("Placed"), 0, cursor));
         status = cursor == sizeX * sizeZ ? Status.DONE : tag.getBoolean("Active") ? Status.RUNNING : Status.PAUSED;
     }
 }
