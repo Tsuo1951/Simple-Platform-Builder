@@ -26,5 +26,12 @@
   "gui.simpleplatformbuilder.status.done": "Done • occupied positions skipped",
   "gui.simpleplatformbuilder.repeat": "Repeat",
   "gui.simpleplatformbuilder.floor_tab": "Platform",
-  "gui.simpleplatformbuilder.count": "Count"
+  "gui.simpleplatformbuilder.count": "Count",
+  "gui.simpleplatformbuilder.stock": "Stock",
+  "gui.simpleplatformbuilder.material": "Material",
+  "gui.simpleplatformbuilder.left": "Needed",
+  "gui.simpleplatformbuilder.missing": "Short",
+  "gui.simpleplatformbuilder.both": "Total",
+  "gui.simpleplatformbuilder.combined": "Floor and edge share the same stock",
+  "gui.simpleplatformbuilder.estimate": "Assumes remaining spaces are empty"
 }
