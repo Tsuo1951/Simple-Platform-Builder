@@ -10,6 +10,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.Containers;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.EmptyBlockGetter;
 import net.minecraft.world.level.block.FallingBlock;
@@ -30,7 +31,10 @@ public final class AdjacentMaterials {
             BlockEntity neighbor = level.getBlockEntity(pos);
             if (neighbor != null) {
                 neighbor.getCapability(ForgeCapabilities.ITEM_HANDLER, side.getOpposite())
-                        .ifPresent(inventories::add);
+                        .ifPresent(handler -> {
+                            for (IItemHandler known : inventories) if (known == handler) return;
+                            inventories.add(handler);
+                        });
             }
         }
     }
@@ -41,6 +45,27 @@ public final class AdjacentMaterials {
         BlockState state = blockItem.getBlock().defaultBlockState();
         return !state.isAir() && !state.hasBlockEntity()
                 && state.isCollisionShapeFullBlock(EmptyBlockGetter.INSTANCE, BlockPos.ZERO);
+    }
+
+    public record Stock(Item floor, int floorCount, int borderCount) {}
+
+    // Read only. Use the same first eligible material as start() for automatic selection.
+    public Stock stock(Item floor, Item border) {
+        long main = 0, edge = 0;
+        for (IItemHandler inv : inventories) {
+            for (int i = 0; i < inv.getSlots(); i++) {
+                ItemStack stack = inv.getStackInSlot(i);
+                if (stack.isEmpty() || stack.hasTag()) continue;
+                Item item = stack.getItem();
+                if (floor == Items.AIR ? !supported(item) : item != floor && item != border) continue;
+                if (!matches(inv.extractItem(i, 1, true), item)) continue;
+                if (floor == Items.AIR) floor = item;
+                if (item == floor) main += stack.getCount();
+                else if (item == border) edge += stack.getCount();
+            }
+        }
+        return new Stock(floor, (int) Math.min(Integer.MAX_VALUE, main),
+                (int) Math.min(Integer.MAX_VALUE, edge));
     }
 
     public List<Item> choices() {
