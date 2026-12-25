@@ -1,6 +1,10 @@
 package com.tsuo1951.simpleplatformbuilder.menu;
 
 import com.tsuo1951.simpleplatformbuilder.builder.RepeatPlan;
+import com.tsuo1951.simpleplatformbuilder.builder.AdjacentMaterials;
+import com.tsuo1951.simpleplatformbuilder.builder.PlatformBuildTask;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.item.Items;
 import com.tsuo1951.simpleplatformbuilder.blockentity.PlatformBuilderBlockEntity;
 import com.tsuo1951.simpleplatformbuilder.blockentity.PlatformBuilderBlockEntity.Status;
 import com.tsuo1951.simpleplatformbuilder.registry.ModMenus;
@@ -27,7 +31,10 @@ public final class PlatformBuilderMenu extends AbstractContainerMenu {
     private static final Action[] ACTIONS = Action.values();
     private static final Status[] STATUSES = Status.values();
     private static final int X = 0, Z = 1, STATUS = 2, MAIN = 3, EDGE = 5, CURSOR = 7, PLACED = 9;
-    private final SimpleContainerData data = new SimpleContainerData(11 + RepeatPlan.FIELDS);
+    private static final int AUTO = 11 + RepeatPlan.FIELDS, STOCK = AUTO + 2,
+            BORDER = STOCK + 2, LEFT = BORDER + 2, RIM = LEFT + 2;
+    private final SimpleContainerData data = new SimpleContainerData(RIM + 2);
+    private long refreshAt;
     private final PlatformBuilderBlockEntity machine;
 
     public PlatformBuilderMenu(int id, Inventory inventory) {
@@ -64,7 +71,27 @@ public final class PlatformBuilderMenu extends AbstractContainerMenu {
         putInt(EDGE, Item.getId(machine.edge()));
         putInt(CURSOR, machine.cursor());
         putInt(PLACED, machine.placed());
+        if (!(machine.getLevel() instanceof ServerLevel level)) return;
+        long now = level.getGameTime();
+        if (now < refreshAt && status() == lastStatus) return;
+        lastStatus = status();
+        refreshAt = now + 10;
+        var stock = new AdjacentMaterials(level, machine.getBlockPos()).stock(main(), edge());
+        boolean separate = edge() != Items.AIR && edge() != stock.floor();
+        int rim = separate ? PlatformBuildTask.edgeCount(sizeX(), sizeZ()) * copies()
+                - PlatformBuildTask.visitedEdges(sizeX(), sizeZ(), cursor()) : 0;
+        putInt(AUTO, Item.getId(stock.floor()));
+        putInt(STOCK, stock.floorCount());
+        putInt(BORDER, stock.borderCount());
+        putInt(LEFT, total() - cursor() - rim);
+        putInt(RIM, rim);
     }
+
+    private Status lastStatus;
+
+    public Item countedFloor() { return Item.byId(getInt(AUTO)); }
+    public int stock(boolean border) { return getInt(border ? BORDER : STOCK); }
+    public int required(boolean border) { return getInt(border ? RIM : LEFT); }
 
     public int setting(int field) { return data.get(11 + field); }
     public int copies() { return setting(0) * setting(1); }
@@ -115,6 +142,7 @@ public final class PlatformBuilderMenu extends AbstractContainerMenu {
             case REPEATZ_MINUS -> machine.adjustRepeat(1, -1);
             case REPEATZ_PLUS -> machine.adjustRepeat(1, 1);
         }
+        refreshAt = 0;
         broadcastChanges();
         return true;
     }
