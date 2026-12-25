@@ -20,7 +20,8 @@ import net.minecraft.world.item.Items;
 public final class PlatformBuilderScreen extends AbstractContainerScreen<PlatformBuilderMenu> {
     private static final int TEXT = 0xfff1f5f8, MUTED = 0xffb3c5d3, ACCENT = 0xff66e4bd;
     private final List<Button> config = new ArrayList<>();
-    private Button run, reset, page;
+    private Button run, reset, page, stockPage;
+    private boolean counting;
     private boolean repeating;
     private int split;
 
@@ -46,9 +47,15 @@ public final class PlatformBuilderScreen extends AbstractContainerScreen<Platfor
         pair(80, 46, Action.REPEATX_MINUS, Action.REPEATX_PLUS);
         pair(80, 73, Action.REPEATZ_MINUS, Action.REPEATZ_PLUS);
         page = addRenderableWidget(Button.builder(tr("repeat"), b -> {
+            counting = false;
             repeating = !repeating;
             updatePage();
-        }).bounds(leftPos + 166, topPos + 2, 82, 19).build());
+        }).bounds(leftPos + 132, topPos + 2, 58, 19).build());
+        stockPage = addRenderableWidget(Button.builder(tr("stock"), b -> {
+            repeating = false;
+            counting = !counting;
+            updatePage();
+        }).bounds(leftPos + 192, topPos + 2, 58, 19).build());
         updatePage();
         run = addRenderableWidget(Button.builder(tr("start"),
                 b -> send(menu.status().active() ? Action.PAUSE : Action.START))
@@ -59,8 +66,9 @@ public final class PlatformBuilderScreen extends AbstractContainerScreen<Platfor
     }
 
     private void updatePage() {
+        stockPage.setMessage(tr(counting ? "floor_tab" : "stock"));
         page.setMessage(tr(repeating ? "floor_tab" : "repeat"));
-        for (int i = 0; i < config.size(); i++) config.get(i).visible = (i >= split) == repeating;
+        for (int i = 0; i < config.size(); i++) config.get(i).visible = !counting && (i >= split) == repeating;
     }
 
     private void pair(int x, int y, Action minus, Action plus) {
@@ -101,7 +109,13 @@ public final class PlatformBuilderScreen extends AbstractContainerScreen<Platfor
         renderBackground(g);
         super.render(g, mouseX, mouseY, partialTick);
         int x = mouseX - leftPos, y = mouseY - topPos;
-        if (!repeating && x >= 75 && x < 224 && ((y >= 80 && y < 100) || (y >= 104 && y < 124))) {
+        if (counting && x >= 10 && x < 246 && y >= 48 && y < 98) {
+            boolean border = y >= 73;
+            Item item = border ? menu.edge() : menu.countedFloor();
+            if (item != Items.AIR && (!border || item != menu.countedFloor()))
+                g.renderTooltip(font, new ItemStack(item), mouseX, mouseY);
+        }
+        if (!counting && !repeating && x >= 75 && x < 224 && ((y >= 80 && y < 100) || (y >= 104 && y < 124))) {
             Item item = y < 100 ? menu.main() : menu.edge();
             if (item != Items.AIR) g.renderTooltip(font, new ItemStack(item), mouseX, mouseY);
             else g.renderTooltip(font, tr(y < 100 ? "main_hint" : "edge_hint"), mouseX, mouseY);
@@ -114,7 +128,10 @@ public final class PlatformBuilderScreen extends AbstractContainerScreen<Platfor
         g.fill(x, y, x + imageWidth, y + imageHeight, 0xff78909f);
         g.fill(x + 1, y + 1, x + 255, y + 219, 0xff18242f);
         g.fill(x + 1, y + 1, x + 255, y + 23, 0xff283c4a);
-        if (repeating) {
+        if (counting) {
+            for (int row : new int[]{48, 73})
+                g.fill(x + 9, y + row, x + 247, y + row + 22, 0xff0d171f);
+        } else if (repeating) {
             for (int row = 46; row <= 73; row += 27) {
                 g.fill(x + 106, y + row, x + 150, y + row + 20, 0xff0d171f);
             }
@@ -132,6 +149,22 @@ public final class PlatformBuilderScreen extends AbstractContainerScreen<Platfor
         return (int) Math.min(236L, 236L * cursor / Math.max(1, total));
     }
 
+    private void number(GuiGraphics g, String value, int right, int y, int color) {
+        g.drawString(font, value, right - font.width(value), y, color);
+    }
+
+    private void stockRow(GuiGraphics g, boolean border, int y, String label) {
+        Item item = border ? menu.edge() : menu.countedFloor();
+        if (item != Items.AIR) g.renderItem(new ItemStack(item), 11, y);
+        g.drawString(font, tr(label), 29, y + 4, TEXT);
+        int required = menu.required(border);
+        int available = menu.stock(border);
+        int missing = Math.max(0, required - available);
+        number(g, Integer.toString(required), 115, y + 4, TEXT);
+        number(g, Integer.toString(available), 180, y + 4, TEXT);
+        number(g, Integer.toString(missing), 243, y + 4, missing > 0 ? 0xffffad77 : ACCENT);
+    }
+
     private void material(GuiGraphics g, int y, Item item, String fallback) {
         if (item == Items.AIR) {
             g.drawCenteredString(font, tr(fallback), 149, y + 6, MUTED);
@@ -146,8 +179,18 @@ public final class PlatformBuilderScreen extends AbstractContainerScreen<Platfor
     protected void renderLabels(GuiGraphics g, int mouseX, int mouseY) {
         int x = menu.sizeX(), z = menu.sizeZ(), total = menu.total();
         int edges = menu.edge() == Items.AIR ? 0 : PlatformBuildTask.edgeCount(x, z) * menu.copies();
-        g.drawString(font, x + " × 1 × " + z + "   |   " + menu.copies() + "x", 10, 8, ACCENT);
-        if (repeating) {
+        g.drawString(font, x + " × 1 × " + z + " | " + menu.copies() + "x", 10, 8, ACCENT);
+        if (counting) {
+            g.drawString(font, tr("material"), 12, 33, MUTED);
+            number(g, tr("left").getString(), 115, 33, MUTED);
+            number(g, tr("stock").getString(), 180, 33, MUTED);
+            number(g, tr("missing").getString(), 243, 33, MUTED);
+            boolean shared = menu.edge() != Items.AIR && menu.edge() == menu.countedFloor();
+            stockRow(g, false, 51, shared ? "both" : "main");
+            if (!shared && menu.edge() != Items.AIR) stockRow(g, true, 76, "edge");
+            else g.drawCenteredString(font, tr(shared ? "combined" : "off"), 128, 80, MUTED);
+            g.drawCenteredString(font, tr("estimate"), 128, 108, MUTED);
+        } else if (repeating) {
             g.drawCenteredString(font, tr("count"), 128, 31, TEXT);
             for (int i = 0; i < 2; i++) {
                 int row = 52 + 27 * i;
