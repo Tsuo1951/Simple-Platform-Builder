@@ -26,5 +26,12 @@
   "gui.simpleplatformbuilder.status.done": "Concluído • espaços ocupados ignorados",
   "gui.simpleplatformbuilder.repeat": "Repetir",
   "gui.simpleplatformbuilder.floor_tab": "Plataforma",
-  "gui.simpleplatformbuilder.count": "Quantidade"
+  "gui.simpleplatformbuilder.count": "Quantidade",
+  "gui.simpleplatformbuilder.stock": "Estoque",
+  "gui.simpleplatformbuilder.material": "Material",
+  "gui.simpleplatformbuilder.left": "Restam",
+  "gui.simpleplatformbuilder.missing": "Faltam",
+  "gui.simpleplatformbuilder.both": "Total",
+  "gui.simpleplatformbuilder.combined": "Piso e borda usam o mesmo estoque",
+  "gui.simpleplatformbuilder.estimate": "Estimativa para área restante vazia"
 }
