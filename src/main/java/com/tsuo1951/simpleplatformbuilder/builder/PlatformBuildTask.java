@@ -36,6 +36,40 @@ public final class PlatformBuildTask {
         return x * z - Math.max(0, x - 2) * Math.max(0, z - 2);
     }
 
+    // Count visited perimeter cells, including skipped occupied positions.
+    // Complete tiles use arithmetic. The partial tile has at most MAX_SIZE rings.
+    public static int visitedEdges(int x, int z, int cursor) {
+        int cells = x * z;
+        int edges = cursor / cells * edgeCount(x, z);
+        int left = cursor % cells;
+        for (int side = 1; left > 0 && side <= Math.max(x, z); side++) {
+            int offset = newOffset(side);
+            if (side <= x) {
+                int length = Math.min(z, side - 1);
+                int take = Math.min(left, length);
+                edges += segmentEdges(offset, x, length, z, take);
+                left -= take;
+            }
+            if (side <= z) {
+                int length = Math.min(x, side);
+                int take = Math.min(left, length);
+                edges += segmentEdges(offset, z, length, x, take);
+                left -= take;
+            }
+        }
+        return edges;
+    }
+
+    private static int segmentEdges(int fixed, int span, int length, int axis, int take) {
+        if (take == 0) return 0;
+        int pos = fixed + (span - 1) / 2;
+        if (pos == 0 || pos == span - 1) return take;
+        int start = (axis - 1) / 2 - (length - 1) / 2;
+        int end = start + take;
+        int interior = Math.max(0, Math.min(end, axis - 1) - Math.max(start, 1));
+        return take - interior;
+    }
+
     public int cursor() { return cursor; }
     public int placed() { return placed; }
 
